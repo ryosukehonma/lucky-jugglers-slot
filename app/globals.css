@@ -1,22 +1,35 @@
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: radial-gradient(circle at center, #1a1a2e, #0a0a14);
-  font-family: "Segoe UI", "Hiragino Sans", sans-serif;
-  color: #fff;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 }
 
-.cabinet {
-  width: 420px;
-  background: linear-gradient(135deg, #2b2b40, #1a1a2e);
-  border: 8px solid #555;
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: 0 0 60px rgba(0,0,0,0.9), inset 0 0 30px rgba(255,215,0,0.08), 0 20px 60px rgba(255,100,100,0.1);
+@layer base {
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #1a1a2e, #0a0a14) !important;
+    font-family: "Segoe UI", "Hiragino Sans", sans-serif;
+    color: #fff;
+  }
+}
+
+@layer components {
+  .cabinet {
+    width: 420px;
+    background: linear-gradient(135deg, #2b2b40, #1a1a2e) !important;
+    border: 8px solid #555;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 0 60px rgba(0,0,0,0.9), inset 0 0 30px rgba(255,215,0,0.08), 0 20px 60px rgba(255,100,100,0.1);
+  }
 }
 
 .cabinet.win-animation {
@@ -152,7 +165,6 @@ body {
   animation: color-flash 0.1s infinite;
 }
 
-/* 3x3グリッドを明確にするための行の区切り線 */
 .reel-window::before {
   content: '';
   position: absolute;
@@ -161,6 +173,7 @@ body {
   border-top: 2px dashed rgba(255,215,0,0.5);
   z-index: 1;
 }
+
 .reel-window::after {
   content: '';
   position: absolute;
@@ -173,10 +186,9 @@ body {
 .reel {
   display: flex;
   flex-direction: column;
-  position: absolute;
+  position: relative;
   width: 100%;
-  top: 0;
-  transition: top 0.05s linear;
+  height: 240px;
 }
 
 .symbol {
@@ -225,7 +237,7 @@ body {
   color: #aaa;
 }
 
-.info-box span#medals, .info-box span#diff, .info-box span#games {
+.info-box span {
   font-size: 16px;
   font-weight: bold;
   color: #0f0;
@@ -273,6 +285,7 @@ body {
   cursor: pointer;
   background: linear-gradient(180deg, #2e7d32, #1b5e20);
   color: #fff;
+  transition: all 0.2s;
 }
 
 .bet-btn.selected {
@@ -282,6 +295,11 @@ body {
 .bet-btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.bet-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
 }
 
 .controls {
@@ -300,11 +318,17 @@ body {
   cursor: pointer;
   background: linear-gradient(180deg, #555, #333);
   color: #fff;
+  transition: all 0.2s;
 }
 
 .controls button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.controls button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.3);
 }
 
 .controls .lever {
@@ -331,17 +355,6 @@ body {
   animation: pulse-scale 0.3s ease-out;
 }
 
-.particle-container {
-  position: fixed;
-  pointer-events: none;
-  z-index: 9999;
-}
-
-.particle {
-  position: absolute;
-  pointer-events: none;
-}
-
 .confetti {
   width: 10px;
   height: 10px;
@@ -349,6 +362,9 @@ body {
   animation: pop-up 1.5s ease-out forwards;
   opacity: 0.9;
   box-shadow: 0 0 8px gold;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
 }
 
 .confetti.pink {
