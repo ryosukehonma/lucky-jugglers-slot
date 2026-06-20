@@ -35,6 +35,7 @@ const state = {
   diff: 0,
   games: 0,
   setting: 6,
+  bet: 3,            // 1〜3枚賭け
   bonusType: null,   // 'BIG' | 'REG' | null
   bonusGamesLeft: 0,
   bonusMedalsGot: 0,
@@ -55,9 +56,12 @@ const elSetting = document.getElementById('settingSelect');
 const elGogoLamp = document.getElementById('gogoLamp');
 const elBonusBanner = document.getElementById('bonusBanner');
 const elResultLine = document.getElementById('resultLine');
-const betBtn = document.getElementById('betBtn');
 const leverBtn = document.getElementById('leverBtn');
 const stopBtns = [document.getElementById('stop0'), document.getElementById('stop1'), document.getElementById('stop2')];
+const betBtns = [document.getElementById('bet1'), document.getElementById('bet2'), document.getElementById('bet3')];
+const plTop = document.getElementById('plTop');
+const plCenter = document.getElementById('plCenter');
+const plBottom = document.getElementById('plBottom');
 
 elSetting.value = state.setting;
 elSetting.addEventListener('change', () => { state.setting = Number(elSetting.value); });
@@ -82,22 +86,37 @@ function mod(n, m) { return ((n % m) + m) % m; }
 
 for (let i = 0; i < 3; i++) renderReel(i);
 
-// ===== BET =====
-betBtn.addEventListener('click', () => {
-  if (state.spinning) return;
-  if (state.bonusType) {
-    startBonusSpin();
-    return;
-  }
-  if (state.medals < 3) {
-    elResultLine.textContent = 'メダルが足りません';
-    return;
-  }
-  state.medals -= 3;
-  state.diff -= 3;
-  updateInfo();
-  lotteryAndSpin();
+// ===== BET(1〜3枚賭け。ジャグラーと同様に賭け枚数で有効ラインが変わる) =====
+betBtns.forEach((btn, idx) => {
+  const betAmount = idx + 1;
+  btn.addEventListener('click', () => {
+    if (state.spinning) return;
+    state.bet = betAmount;
+    updatePaylineDisplay();
+
+    if (state.bonusType) {
+      startBonusSpin();
+      return;
+    }
+    if (state.medals < betAmount) {
+      elResultLine.textContent = 'メダルが足りません';
+      return;
+    }
+    state.medals -= betAmount;
+    state.diff -= betAmount;
+    updateInfo();
+    lotteryAndSpin();
+  });
 });
+
+function updatePaylineDisplay() {
+  // 1枚=センターのみ、2枚=センター+トップ、3枚=センター+トップ+ボトム
+  plCenter.classList.add('active');
+  plTop.classList.toggle('active', state.bet >= 2);
+  plBottom.classList.toggle('active', state.bet >= 3);
+  betBtns.forEach((b, i) => b.classList.toggle('selected', i === state.bet - 1));
+}
+updatePaylineDisplay();
 
 function updateInfo() {
   elMedals.textContent = state.medals;
@@ -130,7 +149,7 @@ function startSpin() {
   state.spinning = true;
   elResultLine.textContent = '';
   leverBtn.disabled = true;
-  betBtn.disabled = true;
+  betBtns.forEach(b => b.disabled = true);
   for (let i = 0; i < 3; i++) {
     state.reelStopped[i] = false;
     stopBtns[i].disabled = false;
@@ -198,7 +217,7 @@ function neededSymbolForReel(i) {
 function finishSpin() {
   state.spinning = false;
   leverBtn.disabled = true;
-  betBtn.disabled = false;
+  betBtns.forEach(b => b.disabled = false);
 
   const res = state.pendingResult;
   let payout = 0;
@@ -229,22 +248,17 @@ function finishSpin() {
   }
   updateInfo();
   elResultLine.textContent = message;
-  updateBetButtonLabel();
-}
-
-function updateBetButtonLabel() {
-  if (state.pendingResult === 'REPLAY' && !state.bonusType) {
-    betBtn.textContent = 'BET (リプレイ・0枚)';
-  } else if (state.bonusType) {
-    betBtn.textContent = `BET (ボーナス中・残り${state.bonusGamesLeft}G)`;
-  } else {
-    betBtn.textContent = 'BET (3枚)';
-  }
 }
 
 // ===== ボーナス中スピン =====
 function startBonusSpin() {
   if (state.spinning) return;
+  if (state.medals < state.bet) {
+    elResultLine.textContent = 'メダルが足りません';
+    return;
+  }
+  state.medals -= state.bet;
+  state.diff -= state.bet;
   state.games++;
   // ボーナス中はブドウ高確率(小役ラッシュを簡易表現)
   const r = Math.random();
@@ -256,7 +270,7 @@ function startBonusSpin() {
 const originalFinishSpin = finishSpin;
 finishSpin = function () {
   state.spinning = false;
-  betBtn.disabled = false;
+  betBtns.forEach(b => b.disabled = false);
   const res = state.pendingResult;
 
   if (state.bonusType) {
@@ -276,7 +290,6 @@ finishSpin = function () {
       state.bonusType = null;
       state.bonusGamesLeft = 0;
     }
-    updateBetButtonLabel();
     return;
   }
 
@@ -309,7 +322,6 @@ finishSpin = function () {
   }
   updateInfo();
   elResultLine.textContent = message;
-  updateBetButtonLabel();
 };
 
 // ===== レバー(BETすると自動で押せる扱いにする・演出用に残す) =====

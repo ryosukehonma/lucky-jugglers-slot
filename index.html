@@ -13,6 +13,11 @@
     </div>
 
     <div class="reels" id="reels">
+      <div class="payline-marks">
+        <span class="pl-mark" id="plTop" title="トップライン"></span>
+        <span class="pl-mark active" id="plCenter" title="センターライン"></span>
+        <span class="pl-mark" id="plBottom" title="ボトムライン"></span>
+      </div>
       <div class="reel-window">
         <div class="reel" id="reel0"></div>
       </div>
@@ -52,8 +57,13 @@
 
     <div class="bonus-banner" id="bonusBanner"></div>
 
+    <div class="bet-row">
+      <button class="bet-btn" id="bet1">1枚BET</button>
+      <button class="bet-btn" id="bet2">2枚BET</button>
+      <button class="bet-btn" id="bet3">3枚BET</button>
+    </div>
+
     <div class="controls">
-      <button id="betBtn">BET (3枚)</button>
       <button class="lever" id="leverBtn" disabled>レバーON!</button>
       <button class="stop" id="stop0" disabled>左停止</button>
       <button class="stop" id="stop1" disabled>中停止</button>
