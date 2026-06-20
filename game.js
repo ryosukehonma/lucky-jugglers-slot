@@ -62,6 +62,8 @@ const betBtns = [document.getElementById('bet1'), document.getElementById('bet2'
 const plTop = document.getElementById('plTop');
 const plCenter = document.getElementById('plCenter');
 const plBottom = document.getElementById('plBottom');
+const elCabinet = document.querySelector('.cabinet');
+const reelWindows = document.querySelectorAll('.reel-window');
 
 elSetting.value = state.setting;
 elSetting.addEventListener('change', () => { state.setting = Number(elSetting.value); });
@@ -83,6 +85,58 @@ function renderReel(i) {
 }
 
 function mod(n, m) { return ((n % m) + m) % m; }
+
+// ===== ビジュアルエフェクト関数 =====
+function shakeScreen() {
+  elCabinet.classList.remove('win-animation');
+  void elCabinet.offsetWidth; // リフロー強制
+  elCabinet.classList.add('win-animation');
+  setTimeout(() => elCabinet.classList.remove('win-animation'), 400);
+}
+
+function createConfetti(x = window.innerWidth / 2, y = window.innerHeight / 2) {
+  const colors = ['gold', 'pink', 'cyan'];
+  for (let i = 0; i < 20; i++) {
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti ' + colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.left = x + 'px';
+    confetti.style.top = y + 'px';
+    confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(confetti);
+    
+    setTimeout(() => confetti.remove(), 1500);
+  }
+}
+
+function flashReels() {
+  reelWindows.forEach(reel => {
+    reel.classList.add('spinning');
+    setTimeout(() => reel.classList.remove('spinning'), 200);
+  });
+}
+
+function highlightWinSymbols() {
+  const symbols = document.querySelectorAll('.symbol.center-line');
+  symbols.forEach(sym => {
+    sym.classList.add('win');
+    setTimeout(() => sym.classList.remove('win'), 300);
+  });
+}
+
+function activateBonusBanner() {
+  elBonusBanner.classList.add('active');
+}
+
+function deactivateBonusBanner() {
+  elBonusBanner.classList.remove('active');
+}
+
+function playWinAnimation() {
+  shakeScreen();
+  flashReels();
+  highlightWinSymbols();
+  createConfetti();
+}
 
 for (let i = 0; i < 3; i++) renderReel(i);
 
@@ -150,6 +204,7 @@ function startSpin() {
   elResultLine.textContent = '';
   leverBtn.disabled = true;
   betBtns.forEach(b => b.disabled = true);
+  flashReels();
   for (let i = 0; i < 3; i++) {
     state.reelStopped[i] = false;
     stopBtns[i].disabled = false;
@@ -226,18 +281,20 @@ function finishSpin() {
   if (res === 'BIG' || res === 'REG') {
     state.bonusType = res;
     flashGogoLamp(true);
+    activateBonusBanner();
     elBonusBanner.textContent = res === 'BIG' ? '🎉 BIGボーナス確定!! GO!GO!ジャグラー!! 🎉' : '🎊 REGボーナス確定!! 🎊';
     message = `${res}ボーナス成立! BETを押してボーナスゲームへ`;
     state.bonusGamesLeft = res === 'BIG' ? 30 : 12;
     state.bonusMedalsGot = 0;
+    playWinAnimation();
   } else if (res === 'GRAPE') {
-    payout = 8; message = 'ブドウ揃い! +8枚';
+    payout = 8; message = 'ブドウ揃い! +8枚'; playWinAnimation();
   } else if (res === 'CHERRY') {
-    payout = 2; message = 'チェリー揃い! +2枚';
+    payout = 2; message = 'チェリー揃い! +2枚'; playWinAnimation();
   } else if (res === 'BELL') {
-    payout = 8; message = 'ベル揃い! +8枚';
+    payout = 8; message = 'ベル揃い! +8枚'; playWinAnimation();
   } else if (res === 'REPLAY') {
-    payout = 0; message = 'リプレイ! 次回BET不要';
+    payout = 0; message = 'リプレイ! 次回BET不要'; playWinAnimation();
   } else {
     message = '残念...';
   }
@@ -247,6 +304,7 @@ function finishSpin() {
     state.diff += payout;
   }
   updateInfo();
+  elResultLine.classList.toggle('win', payout > 0 || (res === 'BIG' || res === 'REG') || res === 'REPLAY');
   elResultLine.textContent = message;
 }
 
@@ -275,8 +333,8 @@ finishSpin = function () {
 
   if (state.bonusType) {
     let got = 0;
-    if (res === 'GRAPE') got = 8;
-    else if (res === 'BELL') got = 8;
+    if (res === 'GRAPE') { got = 8; playWinAnimation(); }
+    else if (res === 'BELL') { got = 8; playWinAnimation(); }
     state.medals += got;
     state.diff += got;
     state.bonusMedalsGot += got;
@@ -286,6 +344,7 @@ finishSpin = function () {
 
     if (state.bonusGamesLeft <= 0 || state.bonusMedalsGot >= (state.bonusType === 'BIG' ? 240 : 96)) {
       elBonusBanner.textContent = `ボーナス終了! 獲得 ${state.bonusMedalsGot}枚`;
+      deactivateBonusBanner();
       flashGogoLamp(false);
       state.bonusType = null;
       state.bonusGamesLeft = 0;
@@ -300,18 +359,20 @@ finishSpin = function () {
   if (res === 'BIG' || res === 'REG') {
     state.bonusType = res;
     flashGogoLamp(true);
+    activateBonusBanner();
     elBonusBanner.textContent = res === 'BIG' ? '🎉 BIGボーナス確定!! GO!GO!ジャグラー!! 🎉' : '🎊 REGボーナス確定!! 🎊';
     message = `${res}ボーナス成立! BETを押してボーナスゲームへ`;
     state.bonusGamesLeft = res === 'BIG' ? 30 : 12;
     state.bonusMedalsGot = 0;
+    playWinAnimation();
   } else if (res === 'GRAPE') {
-    payout = 8; message = 'ブドウ揃い! +8枚';
+    payout = 8; message = 'ブドウ揃い! +8枚'; playWinAnimation();
   } else if (res === 'CHERRY') {
-    payout = 2; message = 'チェリー揃い! +2枚';
+    payout = 2; message = 'チェリー揃い! +2枚'; playWinAnimation();
   } else if (res === 'BELL') {
-    payout = 8; message = 'ベル揃い! +8枚';
+    payout = 8; message = 'ベル揃い! +8枚'; playWinAnimation();
   } else if (res === 'REPLAY') {
-    payout = 0; message = 'リプレイ! 次回BET不要';
+    payout = 0; message = 'リプレイ! 次回BET不要'; playWinAnimation();
   } else {
     message = '残念...';
   }
@@ -321,6 +382,7 @@ finishSpin = function () {
     state.diff += payout;
   }
   updateInfo();
+  elResultLine.classList.toggle('win', payout > 0 || (res === 'BIG' || res === 'REG') || res === 'REPLAY');
   elResultLine.textContent = message;
 };
 
